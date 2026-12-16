@@ -1,0 +1,155 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404</title>
+<style>
+  :root{--ease:cubic-bezier(.16,1,.3,1)}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  body{background:#fff;color:#000;overflow-x:hidden}
+  header{display:flex;justify-content:space-between;align-items:center;padding:1.4rem 2rem;border-bottom:1px solid #000;position:sticky;top:0;background:#fff;z-index:10}
+  input{border:1px solid #000;padding:.4rem .7rem;font-size:.85rem;outline:none;width:210px;transition:width .3s var(--ease)}
+  input:focus{width:270px}
+  main{max-width:1400px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.5rem}
+  .card{border:1px solid #000;background:#fff;cursor:pointer;display:flex;flex-direction:column;opacity:0;transform:translateY(16px);animation:in .6s var(--ease) forwards;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+  .card:hover{transform:translate(-4px,-4px);box-shadow:4px 4px 0 #000}
+  .card:active{transform:none;box-shadow:none}
+  .thumb{aspect-ratio:16/10;border-bottom:1px solid #000;overflow:hidden;background:#f5f5f5;display:grid;place-items:center;font-size:.75rem;color:#666}
+  .thumb img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%);transition:transform .5s var(--ease)}
+  .card:hover img{transform:scale(1.04)}
+  .body{padding:1rem;display:flex;justify-content:space-between;align-items:baseline}
+  .backdrop{position:fixed;inset:0;background:rgba(255,255,255,.85);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+  .backdrop.active{opacity:1;pointer-events:auto}
+  .modal{background:#fff;border:1px solid #000;padding:1.8rem;width:90%;max-width:410px;box-shadow:8px 8px 0 #000;transform:translateY(12px) scale(.98);transition:transform .35s var(--ease)}
+  .backdrop.active .modal{transform:none}
+  .m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;padding-bottom:.7rem;border-bottom:1px solid #000}
+  .btn{font-size:.85rem;padding:.75rem 1rem;border:1px solid #000;background:#fff;color:#000;cursor:pointer;display:flex;justify-content:space-between;width:100%;margin-top:.7rem;transition:.2s var(--ease)}
+  .btn:hover{background:#000;color:#fff}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .player{position:fixed;inset:0;background:#fff;z-index:100;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .45s var(--ease)}
+  .player.active{transform:none}
+  .p-bar{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1.5rem;border-bottom:1px solid #000}
+  iframe{flex:1;width:100%;border:none;background:#000}
+  @keyframes in{to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <strong style="font-size:1.5rem;letter-spacing:-.05em">404</strong>
+  <div style="display:flex;gap:1.5rem;align-items:center;font-size:.85rem">
+    <input id="q" placeholder="filter titles..." autocomplete="off">
+    <span id="cnt">15 items</span>
+  </div>
+</header>
+
+<main id="grid"></main>
+
+<div class="backdrop" id="modal">
+  <div class="modal">
+    <div class="m-head"><strong id="mTitle"></strong><span style="cursor:pointer" onclick="modal.classList.remove('active')">[x]</span></div>
+    <p style="font-size:.85rem;color:#666;margin-bottom:.8rem">Select execution environment:</p>
+    <button class="btn" id="bTab" onclick="run(false)"><span>Play in this tab</span><span>&rarr;</span></button>
+    <button class="btn" id="bBlank" onclick="run(true)"><span>Launch in about:blank</span><span>&#8599;</span></button>
+    <div id="msg" style="font-size:.8rem;margin-top:.9rem;min-height:1.2em"></div>
+  </div>
+</div>
+
+<div class="player" id="player">
+  <div class="p-bar">
+    <strong id="pTitle" style="font-size:.9rem"></strong>
+    <button class="btn" style="width:auto;margin:0;padding:.35rem .75rem" onclick="exitP()">Exit [ESC]</button>
+  </div>
+  <iframe id="frame" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"></iframe>
+</div>
+
+<script>
+const GAMES = [
+  { id: 1,  title: "BitLife", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/bitlife.html" },
+  { id: 2,  title: "Crazy Cattle", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/crazy-cattle-3D.html" },
+  { id: 3,  title: "Cookie Clicker", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/cookie-clicker.htm" },
+  { id: 4,  title: "Fnaf 2", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/fnaf-2.html" },
+  { id: 5,  title: "Geometry Dash", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/geometry-dash.html" },
+  { id: 6,  title: "Moto X3M", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/moto-x3m-3.html" },
+  { id: 7,  title: "Time Shooter", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/time-shooter-2.html" },
+  { id: 8,  title: "Eagle Craft 1.12", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/1.12_WASM.html" },
+  { id: 9,  title: "1v1.Lol", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/1v1.lol.html" },
+  { id: 10, title: "Slime Rancher", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/Slime%20Rancher.html" },
+  { id: 11, title: "Eggy Car", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/eggy-car.html" },
+  { id: 12, title: "Happy Wheels", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/happy-wheels.html" },
+  { id: 13, title: "Kart Bros", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/kart-bros.html" },
+  { id: 14, title: "Slow Roads", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/slow-roads.html" },
+  { id: 15, title: "Dalgona cookie cutting (most satisfying game)", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/Dalgona%20Candy%20Honeycomb%20Cookie.html" },
+  { id: 16, title: "Karlson", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/Karlson.html" }
+  //10:16 aspect ratio
+];
+
+let cur = null;
+
+const demo = t => `<!DOCTYPE html><html><body style="margin:0;background:#000;color:#fff;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh"><canvas id="c" width="480" height="300" style="border:1px solid #fff"></canvas><p style="margin-top:12px;font-size:13px;color:#aaa">${t} — Add a GitHub URL in GAMES[]</p><script>const x=c.getContext('2d');let a=240,b=150,u=3,v=3;(function f(){x.fillStyle='#000';x.fillRect(0,0,480,300);x.fillStyle='#fff';x.fillRect(a-10,b-10,20,20);a+=u;b+=v;if(a<10||a>470)u=-u;if(b<10||b>290)v=-v;requestAnimationFrame(f)})()<\/script></body></html>`;
+
+function render(f = "") {
+  const list = GAMES.filter(g => g.title.toLowerCase().includes(f.toLowerCase()));
+  cnt.textContent = `${list.length} item${list.length === 1 ? "" : "s"}`;
+  grid.innerHTML = "";
+  list.forEach((g, i) => {
+    const el = document.createElement("div");
+    el.className = "card";
+    el.style.animationDelay = `${i * 35}ms`;
+    el.innerHTML = `<div class="thumb">${g.thumbnail ? `<img src="${g.thumbnail}" loading="lazy">` : "[ NO THUMBNAIL ]"}</div><div class="body"><strong style="font-size:.95rem">${g.title}</strong><span style="font-size:.75rem;color:#666">#${String(g.id).padStart(2, "0")}</span></div>`;
+    el.onclick = () => { cur = g; mTitle.textContent = g.title; msg.textContent = ""; modal.classList.add("active"); };
+    grid.appendChild(el);
+  });
+}
+
+async function getCode(g) {
+  if (!g.githubUrl) return demo(g.title);
+  const raw = g.githubUrl.includes("github.com") && g.githubUrl.includes("/blob/")
+    ? g.githubUrl.replace("github.com", "https://githubusercontent.com").replace("/blob/", "/")
+    : g.githubUrl;
+  msg.textContent = "Fetching source from GitHub...";
+  bTab.disabled = bBlank.disabled = true;
+  try {
+    const r = await fetch(raw);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const code = await r.text();
+    return /<html|<body|<!doctype/i.test(code) ? code : `<!DOCTYPE html><html><body style="margin:0;overflow:hidden;background:#000"><script>${code}<\/script></body></html>`;
+  } catch (e) {
+    msg.textContent = `Error: ${e.message}`;
+    return null;
+  } finally {
+    bTab.disabled = bBlank.disabled = false;
+  }
+}
+
+async function run(blank) {
+  if (!cur) return;
+  const g = cur, html = await getCode(g);
+  if (!html) return;
+  if (blank) {
+    const w = window.open("about:blank", "_blank");
+    if (!w) return msg.textContent = "Popup blocked. Allow popups for about:blank.";
+    w.document.open(); w.document.write(html); w.document.close();
+    modal.classList.remove("active");
+  } else {
+    modal.classList.remove("active");
+    pTitle.textContent = `404 // ${g.title}`;
+    frame.srcdoc = html;
+    player.classList.add("active");
+  }
+}
+
+function exitP() {
+  player.classList.remove("active");
+  setTimeout(() => frame.srcdoc = "", 450);
+}
+
+q.oninput = e => render(e.target.value);
+modal.onclick = e => { if (e.target === modal) modal.classList.remove("active"); };
+document.onkeydown = e => { if (e.key === "Escape") player.classList.contains("active") ? exitP() : modal.classList.remove("active"); };
+render();
+</script>
+</body>
+</html>

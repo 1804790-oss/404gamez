@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,8 +14,8 @@
   .card{border:1px solid #000;background:#fff;cursor:pointer;display:flex;flex-direction:column;opacity:0;transform:translateY(16px);animation:in .6s var(--ease) forwards;transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
   .card:hover{transform:translate(-4px,-4px);box-shadow:4px 4px 0 #000}
   .card:active{transform:none;box-shadow:none}
-  .thumb{aspect-ratio:16/10;border-bottom:1px solid #000;overflow:hidden;background:#f5f5f5;display:grid;place-items:center;font-size:.75rem;color:#666}
-  .thumb img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%);transition:transform .5s var(--ease)}
+  .thumb{width:100%;aspect-ratio:16/10;border-bottom:1px solid #000;overflow:hidden;background:#f5f5f5;display:grid;place-items:center;font-size:.75rem;color:#666}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(100%);transition:transform .5s var(--ease)}
   .card:hover img{transform:scale(1.04)}
   .body{padding:1rem;display:flex;justify-content:space-between;align-items:baseline}
   .backdrop{position:fixed;inset:0;background:rgba(255,255,255,.85);backdrop-filter:blur(2px);display:grid;place-items:center;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
@@ -41,7 +39,7 @@
   <strong style="font-size:1.5rem;letter-spacing:-.05em">404</strong>
   <div style="display:flex;gap:1.5rem;align-items:center;font-size:.85rem">
     <input id="q" placeholder="filter titles..." autocomplete="off">
-    <span id="cnt">15 items</span>
+    <span id="cnt">17 items</span>
   </div>
 </header>
 
@@ -83,17 +81,16 @@ const GAMES = [
   { id: 14, title: "Slow Roads", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/refs/heads/master/offline/slow-roads.html" },
   { id: 15, title: "Dalgona cookie cutting (most satisfying game)", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/Dalgona%20Candy%20Honeycomb%20Cookie.html" },
   { id: 16, title: "Karlson", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/Karlson.html" },
-  { id: 17, title: "VUS launcher", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/VUSlauncher" },
-];
-
-
-
-  //10:16 aspect ratio why no work
+  { id: 17, title: "VUS launcher", thumbnail: "", githubUrl: "https://raw.githubusercontent.com/1804790-oss/404gamez/refs/heads/main/VUSlauncher" }
 ];
 
 let cur = null;
 
 const demo = t => `<!DOCTYPE html><html><body style="margin:0;background:#000;color:#fff;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh"><canvas id="c" width="480" height="300" style="border:1px solid #fff"></canvas><p style="margin-top:12px;font-size:13px;color:#aaa">${t} — Add a GitHub URL in GAMES[]</p><script>const x=c.getContext('2d');let a=240,b=150,u=3,v=3;(function f(){x.fillStyle='#000';x.fillRect(0,0,480,300);x.fillStyle='#fff';x.fillRect(a-10,b-10,20,20);a+=u;b+=v;if(a<10||a>470)u=-u;if(b<10||b>290)v=-v;requestAnimationFrame(f)})()<\/script></body></html>`;
+
+const rawUrl = u => u && u.includes("github.com") && u.includes("/blob/")
+  ? u.replace(/^https?:\/\/(www\.)?github\.com\//, "https://raw.githubusercontent.com/").replace("/blob/", "/")
+  : u;
 
 function render(f = "") {
   const list = GAMES.filter(g => g.title.toLowerCase().includes(f.toLowerCase()));
@@ -103,7 +100,8 @@ function render(f = "") {
     const el = document.createElement("div");
     el.className = "card";
     el.style.animationDelay = `${i * 35}ms`;
-    el.innerHTML = `<div class="thumb">${g.thumbnail ? `<img src="${g.thumbnail}" loading="lazy">` : "[ NO THUMBNAIL ]"}</div><div class="body"><strong style="font-size:.95rem">${g.title}</strong><span style="font-size:.75rem;color:#666">#${String(g.id).padStart(2, "0")}</span></div>`;
+    const thumb = rawUrl(g.thumbnail);
+    el.innerHTML = `<div class="thumb">${thumb ? `<img src="${thumb}" loading="lazy">` : "[ NO THUMBNAIL ]"}</div><div class="body"><strong style="font-size:.95rem">${g.title}</strong><span style="font-size:.75rem;color:#666">#${String(g.id).padStart(2, "0")}</span></div>`;
     el.onclick = () => { cur = g; mTitle.textContent = g.title; msg.textContent = ""; modal.classList.add("active"); };
     grid.appendChild(el);
   });
@@ -111,9 +109,7 @@ function render(f = "") {
 
 async function getCode(g) {
   if (!g.githubUrl) return demo(g.title);
-  const raw = g.githubUrl.includes("github.com") && g.githubUrl.includes("/blob/")
-    ? g.githubUrl.replace("github.com", "https://githubusercontent.com").replace("/blob/", "/")
-    : g.githubUrl;
+  const raw = rawUrl(g.githubUrl);
   msg.textContent = "Fetching source from GitHub...";
   bTab.disabled = bBlank.disabled = true;
   try {
